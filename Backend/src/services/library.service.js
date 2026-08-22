@@ -1,4 +1,4 @@
-const libraryRepository = require('../repositories/LibraryRepository');
+const { libraryRepository } = require('../repositories');
 
 class LibraryService {
   async getUserLibrary(userId) {

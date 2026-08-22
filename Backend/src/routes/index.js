@@ -10,7 +10,14 @@ const chapterRoutes = require('./chapter.routes');
 const commentRoutes = require('./comment.routes');
 const paymentRoutes = require('./payment.routes');
 const uploadRoutes = require('./upload.routes');
-const libraryRoutes = require('./routes/library.routes');
+const libraryRoutes = require('./library.routes');
+const readingHistoryRoutes = require('./readingHistory.routes');
+const tagRoutes = require('./tag.routes');
+const likeRoutes = require('./like.routes');
+const followRoutes = require('./follow.routes');
+const notificationRoutes = require('./notification.routes');
+const reportRoutes = require('./report.routes');
+const bannerRoutes = require('./banner.routes');
 
 router.use('/admin', adminRoutes);
 router.use('/auth', authRoutes);
@@ -22,5 +29,12 @@ router.use('/comments', commentRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/upload', uploadRoutes);
 router.use('/library', libraryRoutes);
+router.use('/reading-history', readingHistoryRoutes);
+router.use('/tags', tagRoutes);
+router.use('/likes', likeRoutes);
+router.use('/follows', followRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/reports', reportRoutes);
+router.use('/banners', bannerRoutes);
 
 module.exports = router;

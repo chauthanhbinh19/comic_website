@@ -13,6 +13,13 @@ const UserSubscription = require('./UserSubscription');
 const CoinPackage = require('./CoinPackage');
 const Transaction = require('./Transaction');
 const ChapterUnlock = require('./ChapterUnlock');
+const ReadingHistory = require('./ReadingHistory');
+const Tag = require('./Tag');
+const Like = require('./Like');
+const Follow = require('./Follow');
+const Notification = require('./Notification');
+const Report = require('./Report');
+const Banner = require('./Banner');
 
 // --- THIẾT LẬP MỐI QUAN HỆ ---
 Story.belongsToMany(Category, { through: 'story_categories', foreignKey: 'storyId', as: 'categories' });
@@ -56,6 +63,43 @@ Transaction.belongsTo(User, { foreignKey: 'userId' });
 Transaction.belongsTo(VipPackage, { foreignKey: 'vipPackageId', nullable: true });
 Transaction.belongsTo(CoinPackage, { foreignKey: 'coinPackageId', nullable: true });
 
+// --- THIẾT LẬP MỐI QUAN HỆ ---
+User.hasMany(ReadingHistory, { foreignKey: 'userId', as: 'readingHistories' });
+ReadingHistory.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+Story.hasMany(ReadingHistory, { foreignKey: 'storyId', as: 'readingHistories' });
+ReadingHistory.belongsTo(Story, { foreignKey: 'storyId', as: 'story' });
+
+Chapter.hasMany(ReadingHistory, { foreignKey: 'lastReadChapterId', as: 'readingHistories' });
+ReadingHistory.belongsTo(Chapter, { foreignKey: 'lastReadChapterId', as: 'lastReadChapter' });
+
+// N-N giữa Story và Tag (Thông qua bảng trung gian story_tags)
+Story.belongsToMany(Tag, { through: 'story_tags', foreignKey: 'storyId', as: 'tags' });
+Tag.belongsToMany(Story, { through: 'story_tags', foreignKey: 'tagId', as: 'stories' });
+
+// N-N giữa User và Story cho tính năng Likes
+User.belongsToMany(Story, { through: Like, foreignKey: 'userId', as: 'likedStories' });
+Story.belongsToMany(User, { through: Like, foreignKey: 'storyId', as: 'likedBy' });
+
+// Quan hệ trực tiếp cho Like
+User.hasMany(Like, { foreignKey: 'userId', as: 'likes' });
+Like.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+Story.hasMany(Like, { foreignKey: 'storyId', as: 'likes' });
+Like.belongsTo(Story, { foreignKey: 'storyId', as: 'story' });
+
+// User & Follow
+User.hasMany(Follow, { foreignKey: 'userId', as: 'follows' });
+Follow.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+// User & Notification
+User.hasMany(Notification, { foreignKey: 'userId', as: 'notifications' });
+Notification.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+// User & Report
+User.hasMany(Report, { foreignKey: 'userId', as: 'reports' });
+Report.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
 // --- HÀM TỰ ĐỘNG TẠO BẢNG ---
 const syncDatabase = async () => {
   try {
@@ -82,4 +126,11 @@ module.exports = {
   CoinPackage,
   Transaction,
   ChapterUnlock,
+  ReadingHistory,
+  Tag,
+  Like,
+  Follow,
+  Notification,
+  Report,
+  Banner,
 };
