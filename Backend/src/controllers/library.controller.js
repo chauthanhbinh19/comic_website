@@ -1,4 +1,4 @@
-const libraryService = require('../services/LibraryService');
+const { libraryService } = require('../services');
 
 class LibraryController {
   async getMyLibrary(req, res, next) {

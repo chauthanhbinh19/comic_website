@@ -10,6 +10,14 @@ const userSubscriptionRepository = require('./userSubscription.repository');
 const coinPackageRepository = require('./coinPackage.repository');
 const transactionRepository = require('./transaction.repository');
 const chapterUnlockRepository = require('./chapterUnlock.repository');
+const libraryRepository = require('./library.repository');
+const readingHistoryRepository = require('./readingHistory.repository');
+const tagRepository = require('./tag.repository');
+const likeRepository = require('./like.repository');
+const followRepository = require('./follow.repository');
+const notificationRepository = require('./notification.repository');
+const reportRepository = require('./report.repository');
+const bannerRepository = require('./banner.repository');
 
 module.exports = {
   userRepository,
@@ -24,4 +32,12 @@ module.exports = {
   coinPackageRepository,
   transactionRepository,
   chapterUnlockRepository,
+  libraryRepository,
+  readingHistoryRepository,
+  tagRepository,
+  likeRepository,
+  followRepository,
+  notificationRepository,
+  reportRepository,
+  bannerRepository
 };

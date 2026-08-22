@@ -6,6 +6,14 @@ const storyController = require('./story.controller');
 const chapterController = require('./chapter.controller');
 const commentController = require('./comment.controller');
 const paymentController = require('./payment.controller');
+const libraryController = require('./library.controller');
+const readingHistoryController = require('./readingHistory.controller');
+const tagController = require('./tag.controller');
+const likeController = require('./like.controller');
+const followController = require('./follow.controller');
+const notificationController = require('./notification.controller');
+const reportController = require('./report.controller');
+const bannerController = require('./banner.controller');
 
 module.exports = {
   adminController,
@@ -16,4 +24,12 @@ module.exports = {
   chapterController,
   commentController,
   paymentController,
+  libraryController,
+  readingHistoryController,
+  tagController,
+  likeController,
+  followController,
+  notificationController,
+  reportController,
+  bannerController
 };
