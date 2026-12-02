@@ -1,160 +1,105 @@
-import {
-  BookOpen,
-  BookText,
-  ChevronLeft,
-  ChevronRight,
-  Coins,
-  CreditCard,
-  LayoutDashboard,
-  LogOut,
-  MessageSquare,
-  Settings,
-  Shield,
-  Users,
-} from "lucide-react";
-import { useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Suspense, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { BarChart3, BookOpen, Bell, Crown, FileText, Flag, Gift, LayoutDashboard, Menu, Monitor, Shield, Tags, Users, UserCog, CreditCard, FolderTree, PenLine, ArrowLeft } from 'lucide-react'
+import { useAuth } from '@/auth/auth-context'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { Spinner } from '@/components/common'
+import type { ComponentType } from 'react'
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+interface Item { to: string; label: string; icon: ComponentType<{ className?: string }>; perm: string; end?: boolean }
+const NAV: { group: string; items: Item[] }[] = [
+  { group: 'Tổng quan', items: [
+    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard.view', end: true },
+    { to: '/admin/reports', label: 'Báo cáo', icon: BarChart3, perm: 'report.view' },
+  ] },
+  { group: 'Nội dung', items: [
+    { to: '/admin/books', label: 'Truyện & chương', icon: BookOpen, perm: 'book.view' },
+    { to: '/admin/authors', label: 'Tác giả & dịch giả', icon: PenLine, perm: 'author.view' },
+    { to: '/admin/categories', label: 'Thể loại', icon: FolderTree, perm: 'category.view' },
+    { to: '/admin/tags', label: 'Tag', icon: Tags, perm: 'tag.view' },
+  ] },
+  { group: 'Người dùng', items: [
+    { to: '/admin/users', label: 'Người dùng', icon: Users, perm: 'user.view' },
+    { to: '/admin/staff', label: 'Nhân viên', icon: UserCog, perm: 'staff.view' },
+    { to: '/admin/roles', label: 'Vai trò & quyền', icon: Shield, perm: 'role.view' },
+  ] },
+  { group: 'Doanh thu', items: [
+    { to: '/admin/membership', label: 'Membership', icon: Crown, perm: 'membership.view' },
+    { to: '/admin/payments', label: 'Giao dịch', icon: CreditCard, perm: 'payment.view' },
+    { to: '/admin/coupons', label: 'Mã giảm giá', icon: Gift, perm: 'coupon.view' },
+    { to: '/admin/marketing', label: 'Khuyến mãi & banner', icon: Gift, perm: 'promotion.view' },
+  ] },
+  { group: 'Vận hành', items: [
+    { to: '/admin/moderation', label: 'Kiểm duyệt', icon: Flag, perm: 'moderation.view' },
+    { to: '/admin/notifications', label: 'Thông báo', icon: Bell, perm: 'notification.view' },
+    { to: '/admin/cms', label: 'CMS & cấu hình', icon: FileText, perm: 'cms.view' },
+    { to: '/admin/system', label: 'Hệ thống & nhật ký', icon: Monitor, perm: 'system.view' },
+  ] },
+]
 
-const menuItems = [
-  { title: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { title: "Truyện", href: "/admin/stories", icon: BookOpen },
-  { title: "Chương", href: "/admin/chapters", icon: BookText },
-  { title: "Người dùng", href: "/admin/users", icon: Users },
-  { title: "Giao dịch", href: "/admin/payments", icon: CreditCard },
-  { title: "Bình luận", href: "/admin/comments", icon: MessageSquare },
-  { title: "Cài đặt", href: "/admin/settings", icon: Settings },
-];
+const CRUMBS: Record<string, string> = { admin: 'Quản trị', books: 'Truyện', chapters: 'Chương', authors: 'Tác giả', categories: 'Thể loại', tags: 'Tag', users: 'Người dùng', staff: 'Nhân viên', roles: 'Vai trò & quyền',
+  membership: 'Membership', payments: 'Giao dịch', coupons: 'Mã giảm giá', marketing: 'Khuyến mãi & banner', moderation: 'Kiểm duyệt', notifications: 'Thông báo', cms: 'CMS & cấu hình', system: 'Hệ thống', reports: 'Báo cáo', new: 'Thêm mới' }
+
+function Breadcrumbs() {
+  const parts = useLocation().pathname.split('/').filter(Boolean)
+  return (
+    <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-sm text-muted-foreground md:flex">
+      {parts.map((p, i) => {
+        const to = `/${parts.slice(0, i + 1).join('/')}`
+        const label = CRUMBS[p] ?? (/^\d+$/.test(p) ? `#${p}` : p)
+        return <span key={to} className="flex items-center gap-1">{i > 0 && <span>/</span>}{i === parts.length - 1 ? <span className="font-medium text-foreground">{label}</span> : <Link to={to} className="hover:text-foreground">{label}</Link>}</span>
+      })}
+    </nav>
+  )
+}
 
 export default function AdminLayout() {
-  const [collapsed, setCollapsed] = useState(false);
-  const location = useLocation();
-
+  const { user, can } = useAuth()
+  const [open, setOpen] = useState(false)
+  const nav = (
+    <nav className="space-y-5 p-3">
+      {NAV.map((g) => {
+        const items = g.items.filter((i) => can(i.perm))
+        if (!items.length) return null
+        return (
+          <div key={g.group}>
+            <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{g.group}</p>
+            {items.map((i) => (
+              <NavLink key={i.to} to={i.to} end={i.end} onClick={() => setOpen(false)}
+                className={({ isActive }) => cn('flex items-center gap-2 rounded-md px-2 py-1.5 text-sm', isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+                <i.icon className="size-4" />{i.label}
+              </NavLink>
+            ))}
+          </div>
+        )
+      })}
+    </nav>
+  )
   return (
-    <div className="flex min-h-screen bg-muted/20">
-      {/* Sidebar */}
-      <aside
-        className={cn(
-          "sticky top-0 z-50 flex h-screen shrink-0 flex-col border-r bg-background transition-all duration-300",
-          collapsed ? "w-16" : "w-60"
-        )}
-      >
-        {/* Logo */}
-        <div className="flex h-16 items-center border-b px-4">
-          <Link to="/admin" className="flex items-center gap-3 overflow-hidden">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-              <Shield className="size-5" />
-            </div>
-            {!collapsed && (
-              <div className="flex flex-col overflow-hidden">
-                <span className="truncate font-bold leading-tight">Admin Panel</span>
-                <span className="text-[11px] text-muted-foreground">Lacatruyen</span>
-              </div>
-            )}
-          </Link>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {!collapsed && (
-            <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Quản lý
-            </p>
-          )}
-
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              location.pathname === item.href ||
-              (item.href !== "/admin" && location.pathname.startsWith(item.href));
-
-            return (
-              <Button
-                key={item.href}
-                asChild
-                variant={isActive ? "secondary" : "ghost"}
-                className={cn(
-                  "w-full justify-start gap-3",
-                  collapsed && "justify-center px-0",
-                  isActive && "bg-primary/10 font-semibold text-primary hover:bg-primary/15 hover:text-primary"
-                )}
-                title={collapsed ? item.title : undefined}
-              >
-                <Link to={item.href}>
-                  <Icon className="size-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.title}</span>}
-                </Link>
-              </Button>
-            );
-          })}
-        </nav>
-
-        {/* Bottom Collapse Toggle */}
-        <div className="border-t p-3 space-y-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCollapsed(!collapsed)}
-            className="w-full justify-center hidden md:flex"
-          >
-            {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
-          </Button>
-        </div>
+    <div className="flex min-h-svh">
+      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 overflow-y-auto border-r bg-card lg:block">
+        <div className="flex h-14 items-center gap-2 border-b px-4 font-semibold"><Shield className="size-5 text-primary" />Quản trị</div>
+        {nav}
       </aside>
-
-      {/* Main Content Area */}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+          <aside className="absolute left-0 top-0 h-full w-64 overflow-y-auto bg-card shadow-xl">{nav}</aside>
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Header */}
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-background/95 px-6 backdrop-blur">
-          <div>
-            <h1 className="text-base font-semibold">Quản trị hệ thống</h1>
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="gap-2 px-2">
-                <div className="flex size-8 items-center justify-center rounded-full bg-primary/10">
-                  <Shield className="size-4 text-primary" />
-                </div>
-                <div className="hidden text-left sm:block">
-                  <p className="text-sm font-medium leading-none">Administrator</p>
-                  <p className="text-xs text-muted-foreground">admin@lacatruyen.biz</p>
-                </div>
-              </Button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem asChild>
-                <Link to="/" target="_blank">
-                  <BookOpen className="mr-2 size-4" />
-                  Xem Trang chủ
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive focus:text-destructive">
-                <LogOut className="mr-2 size-4" />
-                Đăng xuất
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur">
+          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Mở menu"><Menu /></Button>
+          <Breadcrumbs />
+          <div className="flex-1" />
+          <Link to="/" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /><span className="hidden sm:inline">Trang đọc truyện</span></Link>
+          <span className="hidden text-sm text-muted-foreground sm:block">{user?.display_name} · {user?.role?.name}</span>
+          <ThemeToggle />
         </header>
-
-        {/* Dynamic Page Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">
-            <Outlet />
-          </div>
-        </main>
+        <main className="min-w-0 flex-1 p-4 lg:p-6"><Suspense fallback={<Spinner className="py-24" />}><Outlet /></Suspense></main>
       </div>
     </div>
-  );
+  )
 }

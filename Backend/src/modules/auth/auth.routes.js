@@ -1,0 +1,23 @@
+'use strict';
+const router = require('express').Router();
+const c = require('./auth.controller');
+const s = require('./auth.schema');
+const { validate } = require('../../utils/validator');
+const { authenticate } = require('../../middlewares/auth');
+const { rateLimit } = require('../../middlewares/rateLimit');
+
+const strict = rateLimit({ windowMs: 15 * 60_000, max: 30, message: 'Quá nhiều yêu cầu xác thực' });
+router.post('/register', strict, validate(s.register), c.register);
+router.post('/login', strict, validate(s.login), c.login);
+router.post('/google', strict, validate(s.google), c.google);
+router.post('/refresh', rateLimit({ windowMs: 60_000, max: 60 }), validate(s.refresh), c.refresh);
+router.post('/logout', validate(s.refresh), c.logout);
+router.post('/logout-all', authenticate, c.logoutAll);
+router.post('/verify-email', strict, validate(s.token), c.verifyEmail);
+router.post('/resend-verification', strict, validate(s.email), c.resendVerification);
+router.post('/forgot-password', strict, validate(s.email), c.forgot);
+router.post('/reset-password', strict, validate(s.reset), c.reset);
+router.post('/change-password', authenticate, validate(s.change), c.changePassword);
+router.get('/sessions', authenticate, c.sessions);
+router.delete('/sessions/:family', authenticate, c.revokeSession);
+module.exports = router;

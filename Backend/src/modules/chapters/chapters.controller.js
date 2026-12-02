@@ -1,0 +1,31 @@
+'use strict';
+const svc = require('./chapters.service');
+const { ok, created, paged, noContent } = require('../../utils/response');
+const { parsePagination } = require('../../utils/pagination');
+const { fileInfo } = require('../../middlewares/upload');
+const ApiError = require('../../utils/ApiError');
+
+exports.list = async (req, res) => { const out = await svc.list(req.valid.params.bookId, req.valid.query); paged(res, out, out.page, out.limit); };
+exports.get = async (req, res) => ok(res, await svc.get(req.valid.params.id));
+exports.create = async (req, res) => created(res, await svc.create(req.valid.params.bookId, req.valid.body, req.ctx));
+exports.bulk = async (req, res) => created(res, await svc.bulkCreate(req.valid.params.bookId, req.valid.body.chapters, req.ctx));
+exports.update = async (req, res) => ok(res, await svc.update(req.valid.params.id, req.valid.body, req.ctx));
+exports.remove = async (req, res) => { await svc.remove(req.valid.params.id, req.ctx); noContent(res); };
+exports.restore = async (req, res) => ok(res, await svc.restore(req.valid.params.id, req.ctx));
+exports.check = async (req, res) => ok(res, await svc.checkBeforePublish(req.valid.params.id));
+exports.publish = async (req, res) => ok(res, await svc.publish(req.valid.params.id, req.ctx));
+exports.unpublish = async (req, res) => ok(res, await svc.unpublish(req.valid.params.id, req.ctx));
+exports.schedule = async (req, res) => ok(res, await svc.schedule(req.valid.params.id, req.valid.body.publish_at, req.ctx));
+exports.reorder = async (req, res) => { await svc.reorder(req.valid.params.bookId, req.valid.body.items, req.ctx); noContent(res); };
+exports.preview = async (req, res) => ok(res, await svc.preview(req.valid.params.id));
+exports.addImages = async (req, res) => {
+  if (!req.files || !req.files.length) throw ApiError.badRequest('Thiếu file ảnh');
+  created(res, await svc.addImages(req.valid.params.id, req.files.map(fileInfo), req.ctx));
+};
+exports.reorderImages = async (req, res) => ok(res, await svc.reorderImages(req.valid.params.id, req.valid.body.ids, req.ctx));
+exports.removeImage = async (req, res) => { await svc.removeImage(req.valid.params.id, req.valid.params.imageId, req.ctx); noContent(res); };
+exports.versions = async (req, res) => ok(res, await svc.versions(req.valid.params.id));
+exports.version = async (req, res) => ok(res, await svc.getVersion(req.valid.params.id, req.valid.params.version));
+exports.restoreVersion = async (req, res) => ok(res, await svc.restoreVersion(req.valid.params.id, req.valid.params.version, req.ctx));
+exports.reported = async (req, res) => { const p = parsePagination(req.valid.query); paged(res, await svc.reportedChapters(p), p.page, p.limit); };
+exports.lock = async (req, res) => ok(res, await svc.lockChapter(req.valid.params.id, req.valid.body.hidden, req.ctx));
