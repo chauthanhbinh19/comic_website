@@ -20,8 +20,10 @@ async function list(query) {
   const where = {};
   if (query.q) { const l = `%${likeEscape(query.q)}%`; where[Op.or] = [{ title: { [Op.like]: l } }, { original_title: { [Op.like]: l } }, { slug: { [Op.like]: l } }]; }
   for (const f of ['content_type', 'status', 'publish_status', 'access_type', 'language', 'age_rating', 'is_featured', 'is_recommended', 'is_exclusive', 'is_hidden']) if (query[f] !== undefined) where[f] = query[f];
-  const res = await Book.findAndCountAll({ where, paranoid: !query.deleted, limit: p.limit, offset: p.offset, order: parseSort(query.sort, SORT), distinct: true,
-    include: [{ model: Author, as: 'authors', through: { attributes: ['role'] }, required: false }, { model: Category, as: 'categories', through: { attributes: [] }, required: false }] });
+  const res = await Book.findAndCountAll({
+    where, paranoid: !query.deleted, limit: p.limit, offset: p.offset, order: parseSort(query.sort, SORT), distinct: true,
+    include: [{ model: Author, as: 'authors', through: { attributes: ['role'] }, required: false }, { model: Category, as: 'categories', through: { attributes: [] }, required: false }]
+  });
   if (query.deleted) res.rows = res.rows.filter(r => r.deleted_at);
   return { ...res, ...p };
 }

@@ -32,7 +32,7 @@ async function search(filters, user) {
   if (!order) { const prefix = Q.esc(`${filters.q.replace(/[\\%_]/g, m => `\\${m}`)}%`); order = [[literal(`CASE WHEN title LIKE ${prefix} THEN 0 ELSE 1 END`), 'ASC'], ['view_count', 'DESC']]; }
   const res = await Book.findAndCountAll({ where: { [Op.and]: and }, attributes: Q.CARD_ATTRS, order, limit: p.limit, offset: p.offset });
   res.rows = await withAuthors(res.rows);
-  if (filters.q && user && p.page === 1) SearchHistory.create({ user_id: user.id, keyword: filters.q.slice(0, 191) }).catch(() => {});
+  if (filters.q && user && p.page === 1) SearchHistory.create({ user_id: user.id, keyword: filters.q.slice(0, 191) }).catch(() => { });
   return { ...res, ...p };
 }
 
@@ -80,8 +80,10 @@ async function publicSections(user) {
       Promotion.findAll({ where: { is_active: true, starts_at: { [Op.lte]: now }, ends_at: { [Op.gte]: now } }, order: [['ends_at', 'ASC']], limit: 5 }),
     ]);
     const order = new Map(tIds.map((id, i) => [id, i]));
-    return { featured, latest_updates: latest, new_releases: newest, trending: trendingRaw.sort((a, b) => order.get(a.id) - order.get(b.id)), most_read: mostRead, top_rated: topRated,
-      completed, recommended, members_only: exclusive, free, categories, promotions };
+    return {
+      featured, latest_updates: latest, new_releases: newest, trending: trendingRaw.sort((a, b) => order.get(a.id) - order.get(b.id)), most_read: mostRead, top_rated: topRated,
+      completed, recommended, members_only: exclusive, free, categories, promotions
+    };
   });
 }
 async function banners(user, entitlements, placement = 'home_hero') {
@@ -104,8 +106,10 @@ async function topCategoryIds(userId) {
 }
 async function personalized(user) {
   const [continueReading, cats] = await Promise.all([
-    LibraryItem.findAll({ where: { user_id: user.id, shelf: 'reading' }, order: [['last_read_at', 'DESC']], limit: 10,
-      include: [{ model: Book, as: 'book', attributes: Q.CARD_ATTRS }, { model: Chapter, as: 'last_chapter', attributes: ['id', 'number', 'title'] }] }),
+    LibraryItem.findAll({
+      where: { user_id: user.id, shelf: 'reading' }, order: [['last_read_at', 'DESC']], limit: 10,
+      include: [{ model: Book, as: 'book', attributes: Q.CARD_ATTRS }, { model: Chapter, as: 'last_chapter', attributes: ['id', 'number', 'title'] }]
+    }),
     topCategoryIds(user.id),
   ]);
   let recommended = [];

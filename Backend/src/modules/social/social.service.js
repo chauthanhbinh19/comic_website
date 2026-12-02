@@ -87,7 +87,7 @@ async function addComment(user, d) {
     if (parent) await Comment.increment({ reply_count: 1 }, { where: { id: parent.id }, transaction: t });
     return c;
   });
-  if (parent && parent.user_id !== user.id && status === 'visible') notif.notify(parent.user_id, { type: 'reply', title: `${user.display_name || 'Ai đó'} đã trả lời bình luận của bạn`, body: content.slice(0, 120), link_url: `/comments/${row.id}` }).catch(() => {});
+  if (parent && parent.user_id !== user.id && status === 'visible') notif.notify(parent.user_id, { type: 'reply', title: `${user.display_name || 'Ai đó'} đã trả lời bình luận của bạn`, body: content.slice(0, 120), link_url: `/comments/${row.id}` }).catch(() => { });
   return Comment.findByPk(row.id, { include: [userInc] });
 }
 async function listComments({ book_id, chapter_id }, query, userId) {

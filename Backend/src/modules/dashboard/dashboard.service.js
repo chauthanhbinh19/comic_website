@@ -15,7 +15,7 @@ async function overview(filters = {}) {
     const bookCond = `${filters.content_type ? 'AND content_type = :ct' : ''} ${filters.status ? 'AND status = :st' : ''}`;
     const rep = { ...r, ct: filters.content_type, st: filters.status };
     const [books, chapters, users, newUsers, activeUsers, members, rev, revToday, revWeek, revMonth, revYear, reads, views, unlocks, txn, buyers, topBooks, topRevenue, topChapters, recentTxn, recentUsers, alerts] = await Promise.all([
-      one(`SELECT COUNT(*) total, SUM(publish_status='published') published, COALESCE(SUM(view_count),0) reads FROM books WHERE deleted_at IS NULL ${bookCond}`, rep),
+      one(`SELECT COUNT(*) total, SUM(publish_status='published') published, COALESCE(SUM(view_count),0) total_reads FROM books WHERE deleted_at IS NULL ${bookCond}`, rep),
       one(`SELECT COUNT(*) total, SUM(c.status='published') published FROM chapters c JOIN books b ON b.id=c.book_id AND b.deleted_at IS NULL WHERE c.deleted_at IS NULL ${bookCond.replace(/content_type/g, 'b.content_type').replace(/ status/g, ' b.status')}`, rep),
       one(`SELECT COUNT(*) total FROM users WHERE deleted_at IS NULL`),
       one(`SELECT COUNT(*) n FROM users WHERE deleted_at IS NULL AND created_at BETWEEN :from AND :to`, rep),
@@ -41,8 +41,10 @@ async function overview(filters = {}) {
     const activeUsersTotal = num(activeUsers.n);
     return {
       range: r,
-      totals: { books: num(books.total), published_books: num(books.published), chapters: num(chapters.total), published_chapters: num(chapters.published), users: num(users.total), active_users_30d: activeUsersTotal, new_users: num(newUsers.n),
-        paid_members: num(members.paid_members), active_memberships: num(members.active_memberships) },
+      totals: {
+        books: num(books.total), published_books: num(books.published), chapters: num(chapters.total), published_chapters: num(chapters.published), users: num(users.total), active_users_30d: activeUsersTotal, new_users: num(newUsers.n),
+        paid_members: num(members.paid_members), active_memberships: num(members.active_memberships)
+      },
       revenue: { range: num(rev.total), today: num(revToday.total), this_week: num(revWeek.total), this_month: num(revMonth.total), this_year: num(revYear.total) },
       reading: { reads_in_range: num(reads.n), total_book_views: num(books.reads), chapter_views_in_range: num(views.total), chapter_unlocks_in_range: num(unlocks.n) },
       transactions: { succeeded: num(txn.ok), failed: num(txn.failed), pending: num(txn.pending) },
@@ -88,28 +90,48 @@ async function series(metric, { interval = 'day', from, to }) {
 
 // ---------- detailed reports ----------
 const REPORTS = {
-  users: async r => ({ by_status: await q(`SELECT status, COUNT(*) n FROM users WHERE deleted_at IS NULL GROUP BY status`), new_per_day: await q(`SELECT DATE(created_at) day, COUNT(*) n FROM users WHERE created_at BETWEEN :from AND :to GROUP BY day ORDER BY day`, r),
-    verified_ratio: await one(`SELECT SUM(email_verified_at IS NOT NULL) verified, COUNT(*) total FROM users WHERE deleted_at IS NULL`) }),
-  books: async r => ({ by_type: await q(`SELECT content_type, COUNT(*) n FROM books WHERE deleted_at IS NULL GROUP BY content_type`), by_status: await q(`SELECT publish_status, COUNT(*) n FROM books WHERE deleted_at IS NULL GROUP BY publish_status`),
-    top: await q(`SELECT b.id, b.title, COUNT(*) views FROM chapter_views v JOIN books b ON b.id=v.book_id WHERE v.counted=1 AND v.created_at BETWEEN :from AND :to GROUP BY b.id ORDER BY views DESC LIMIT 50`, r) }),
-  chapters: async r => ({ top: await q(`SELECT c.id, b.title book, c.number, COUNT(*) views FROM chapter_views v JOIN chapters c ON c.id=v.chapter_id JOIN books b ON b.id=c.book_id WHERE v.counted=1 AND v.created_at BETWEEN :from AND :to GROUP BY c.id ORDER BY views DESC LIMIT 50`, r),
-    completion: await q(`SELECT c.id, b.title book, c.number, COUNT(*) readers, ROUND(AVG(p.completed_at IS NOT NULL)*100,1) completion_pct FROM reading_progress p JOIN chapters c ON c.id=p.chapter_id JOIN books b ON b.id=c.book_id WHERE p.last_read_at BETWEEN :from AND :to GROUP BY c.id HAVING readers >= 10 ORDER BY completion_pct DESC LIMIT 50`, r) }),
-  reading: async r => ({ per_day: await q(`SELECT DATE(created_at) day, COUNT(*) views, COUNT(DISTINCT viewer_hash) unique_viewers FROM chapter_views WHERE counted=1 AND created_at BETWEEN :from AND :to GROUP BY day ORDER BY day`, r),
-    avg_session_seconds: await one(`SELECT ROUND(AVG(NULLIF(duration_seconds,0))) avg FROM reading_history WHERE created_at BETWEEN :from AND :to`, r) }),
-  revenue: async r => ({ by_purpose: await q(`SELECT purpose, COUNT(*) n, SUM(amount - refunded_amount) revenue FROM payment_transactions WHERE status IN ('succeeded','partially_refunded') AND paid_at BETWEEN :from AND :to GROUP BY purpose`, r),
+  users: async r => ({
+    by_status: await q(`SELECT status, COUNT(*) n FROM users WHERE deleted_at IS NULL GROUP BY status`), new_per_day: await q(`SELECT DATE(created_at) day, COUNT(*) n FROM users WHERE created_at BETWEEN :from AND :to GROUP BY day ORDER BY day`, r),
+    verified_ratio: await one(`SELECT SUM(email_verified_at IS NOT NULL) verified, COUNT(*) total FROM users WHERE deleted_at IS NULL`)
+  }),
+  books: async r => ({
+    by_type: await q(`SELECT content_type, COUNT(*) n FROM books WHERE deleted_at IS NULL GROUP BY content_type`), by_status: await q(`SELECT publish_status, COUNT(*) n FROM books WHERE deleted_at IS NULL GROUP BY publish_status`),
+    top: await q(`SELECT b.id, b.title, COUNT(*) views FROM chapter_views v JOIN books b ON b.id=v.book_id WHERE v.counted=1 AND v.created_at BETWEEN :from AND :to GROUP BY b.id ORDER BY views DESC LIMIT 50`, r)
+  }),
+  chapters: async r => ({
+    top: await q(`SELECT c.id, b.title book, c.number, COUNT(*) views FROM chapter_views v JOIN chapters c ON c.id=v.chapter_id JOIN books b ON b.id=c.book_id WHERE v.counted=1 AND v.created_at BETWEEN :from AND :to GROUP BY c.id ORDER BY views DESC LIMIT 50`, r),
+    completion: await q(`SELECT c.id, b.title book, c.number, COUNT(*) readers, ROUND(AVG(p.completed_at IS NOT NULL)*100,1) completion_pct FROM reading_progress p JOIN chapters c ON c.id=p.chapter_id JOIN books b ON b.id=c.book_id WHERE p.last_read_at BETWEEN :from AND :to GROUP BY c.id HAVING readers >= 10 ORDER BY completion_pct DESC LIMIT 50`, r)
+  }),
+  reading: async r => ({
+    per_day: await q(`SELECT DATE(created_at) day, COUNT(*) views, COUNT(DISTINCT viewer_hash) unique_viewers FROM chapter_views WHERE counted=1 AND created_at BETWEEN :from AND :to GROUP BY day ORDER BY day`, r),
+    avg_session_seconds: await one(`SELECT ROUND(AVG(NULLIF(duration_seconds,0))) avg FROM reading_history WHERE created_at BETWEEN :from AND :to`, r)
+  }),
+  revenue: async r => ({
+    by_purpose: await q(`SELECT purpose, COUNT(*) n, SUM(amount - refunded_amount) revenue FROM payment_transactions WHERE status IN ('succeeded','partially_refunded') AND paid_at BETWEEN :from AND :to GROUP BY purpose`, r),
     by_provider: await q(`SELECT provider, COUNT(*) n, SUM(amount - refunded_amount) revenue FROM payment_transactions WHERE status IN ('succeeded','partially_refunded') AND paid_at BETWEEN :from AND :to GROUP BY provider`, r),
-    chapter_unlock_revenue: await one(`SELECT COALESCE(SUM(price_paid),0) revenue, COUNT(*) n FROM chapter_purchases WHERE status='active' AND created_at BETWEEN :from AND :to`, r) }),
-  memberships: async r => ({ active_by_plan: await q(`SELECT p.name, COUNT(*) n FROM user_memberships m JOIN membership_plans p ON p.id=m.plan_id WHERE m.status='active' AND m.expires_at > NOW() GROUP BY p.id`),
-    events: await q(`SELECT action, COUNT(*) n FROM subscription_history WHERE created_at BETWEEN :from AND :to GROUP BY action`, r) }),
-  payments: async r => ({ by_status: await q(`SELECT status, COUNT(*) n, SUM(amount) amount FROM payment_transactions WHERE created_at BETWEEN :from AND :to GROUP BY status`, r),
-    by_provider: await q(`SELECT provider, status, COUNT(*) n FROM payment_transactions WHERE created_at BETWEEN :from AND :to GROUP BY provider, status`, r) }),
-  ads: async () => ({ banners: await q(`SELECT id, title, placement, impressions, clicks, ROUND(clicks / NULLIF(impressions,0) * 100, 2) ctr_pct, is_active FROM banners WHERE deleted_at IS NULL ORDER BY impressions DESC LIMIT 100`),
-    coupons: await q(`SELECT code, used_count, usage_limit, is_active FROM coupons WHERE deleted_at IS NULL ORDER BY used_count DESC LIMIT 100`) }),
-  engagement: async r => ({ per_day: await q(`SELECT DATE(created_at) day, COUNT(*) comments FROM comments WHERE created_at BETWEEN :from AND :to GROUP BY day ORDER BY day`, r),
-    favorites: await one(`SELECT SUM(is_favorite) favorites, SUM(is_following) follows FROM library_items`) }),
-  conversion: async r => ({ signups: num((await one(`SELECT COUNT(*) n FROM users WHERE created_at BETWEEN :from AND :to`, r)).n),
+    chapter_unlock_revenue: await one(`SELECT COALESCE(SUM(price_paid),0) revenue, COUNT(*) n FROM chapter_purchases WHERE status='active' AND created_at BETWEEN :from AND :to`, r)
+  }),
+  memberships: async r => ({
+    active_by_plan: await q(`SELECT p.name, COUNT(*) n FROM user_memberships m JOIN membership_plans p ON p.id=m.plan_id WHERE m.status='active' AND m.expires_at > NOW() GROUP BY p.id`),
+    events: await q(`SELECT action, COUNT(*) n FROM subscription_history WHERE created_at BETWEEN :from AND :to GROUP BY action`, r)
+  }),
+  payments: async r => ({
+    by_status: await q(`SELECT status, COUNT(*) n, SUM(amount) amount FROM payment_transactions WHERE created_at BETWEEN :from AND :to GROUP BY status`, r),
+    by_provider: await q(`SELECT provider, status, COUNT(*) n FROM payment_transactions WHERE created_at BETWEEN :from AND :to GROUP BY provider, status`, r)
+  }),
+  ads: async () => ({
+    banners: await q(`SELECT id, title, placement, impressions, clicks, ROUND(clicks / NULLIF(impressions,0) * 100, 2) ctr_pct, is_active FROM banners WHERE deleted_at IS NULL ORDER BY impressions DESC LIMIT 100`),
+    coupons: await q(`SELECT code, used_count, usage_limit, is_active FROM coupons WHERE deleted_at IS NULL ORDER BY used_count DESC LIMIT 100`)
+  }),
+  engagement: async r => ({
+    per_day: await q(`SELECT DATE(created_at) day, COUNT(*) comments FROM comments WHERE created_at BETWEEN :from AND :to GROUP BY day ORDER BY day`, r),
+    favorites: await one(`SELECT SUM(is_favorite) favorites, SUM(is_following) follows FROM library_items`)
+  }),
+  conversion: async r => ({
+    signups: num((await one(`SELECT COUNT(*) n FROM users WHERE created_at BETWEEN :from AND :to`, r)).n),
     signups_who_paid: num((await one(`SELECT COUNT(DISTINCT u.id) n FROM users u JOIN payment_transactions p ON p.user_id=u.id AND p.status IN ('succeeded','partially_refunded','refunded') WHERE u.created_at BETWEEN :from AND :to`, r)).n),
-    signups_who_bought_membership: num((await one(`SELECT COUNT(DISTINCT u.id) n FROM users u JOIN user_memberships m ON m.user_id=u.id AND m.source='purchase' WHERE u.created_at BETWEEN :from AND :to`, r)).n) }),
+    signups_who_bought_membership: num((await one(`SELECT COUNT(DISTINCT u.id) n FROM users u JOIN user_memberships m ON m.user_id=u.id AND m.source='purchase' WHERE u.created_at BETWEEN :from AND :to`, r)).n)
+  }),
   retention: async r => {
     const out = {};
     for (const d of [1, 7, 30]) {

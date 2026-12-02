@@ -41,8 +41,10 @@ async function unlockChapter(userId, chapterId, { use_free_unlock = false } = {}
     const price = unlock.final_price;
     let entries = [];
     if (price > 0) entries = await wallet.spend({ userId, amount: price, refType: 'chapter', refId: chapter.id, description: `Mở khóa chương ${chapter.number} - ${book.title}` }, t);
-    const purchase = await ChapterPurchase.create({ user_id: userId, chapter_id: chapter.id, book_id: book.id, price_paid: price, source: 'wallet',
-      wallet_transaction_id: entries[0] ? entries[0].id : null }, { transaction: t });
+    const purchase = await ChapterPurchase.create({
+      user_id: userId, chapter_id: chapter.id, book_id: book.id, price_paid: price, source: 'wallet',
+      wallet_transaction_id: entries[0] ? entries[0].id : null
+    }, { transaction: t });
     return { purchase, charged: price };
   });
   if (!result.already_owned) await audit.log({ ...ctx, actorId: userId }, 'chapter.unlock', 'chapter', chapterId, null, { charged: result.charged }, { actorType: 'user' });

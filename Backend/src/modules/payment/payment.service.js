@@ -56,8 +56,10 @@ async function createMembershipPayment(user, { plan_id, provider, coupon_code },
   const payment = await sequelize.transaction(async t => {
     const q = await membership.quote(user.id, plan_id, coupon_code, t);
     if (q.total <= 0) throw ApiError.badRequest('Tổng tiền bằng 0, hãy dùng thanh toán bằng ví để kích hoạt ngay', undefined, 'USE_WALLET_FLOW');
-    return createRecord({ user, purpose: 'membership', amount: q.total, provider, referenceType: 'membership_plan', referenceId: q.plan.id, description: `Mua gói ${q.plan.name}`,
-      discount: q.discount + q.credit, coupon: q.coupon, idempotencyKey: idempotencyKey && `${user.id}:${idempotencyKey}`, ctx }, t);
+    return createRecord({
+      user, purpose: 'membership', amount: q.total, provider, referenceType: 'membership_plan', referenceId: q.plan.id, description: `Mua gói ${q.plan.name}`,
+      discount: q.discount + q.credit, coupon: q.coupon, idempotencyKey: idempotencyKey && `${user.id}:${idempotencyKey}`, ctx
+    }, t);
   });
   return checkout(payment, ctx);
 }
@@ -94,10 +96,10 @@ async function handleCallback(providerName, req) {
   const parsed = provider.parse(req);
   const record = (extra = {}) => PaymentEvent.create({ provider: providerName, event_id: parsed.eventId || `unknown:${randomToken(8)}`, signature_valid: parsed.valid, payload: (parsed.payload || '').slice(0, 20000), ...extra });
 
-  if (!parsed.valid) { await PaymentEvent.create({ provider: providerName, event_id: `invalid:${randomToken(10)}`, signature_valid: false, payload: (parsed.payload || '').slice(0, 20000), error: 'bad signature' }).catch(() => {}); return provider.reply('invalid'); }
+  if (!parsed.valid) { await PaymentEvent.create({ provider: providerName, event_id: `invalid:${randomToken(10)}`, signature_valid: false, payload: (parsed.payload || '').slice(0, 20000), error: 'bad signature' }).catch(() => { }); return provider.reply('invalid'); }
   const payment = await PaymentTransaction.findOne({ where: { code: String(parsed.code || ''), provider: providerName } });
-  if (!payment) { await record({ error: 'payment not found' }).catch(() => {}); return provider.reply('not_found'); }
-  if (Number(payment.amount) !== Number(parsed.amount)) { await record({ payment_transaction_id: payment.id, error: `amount mismatch expected ${payment.amount} got ${parsed.amount}` }).catch(() => {}); return provider.reply('bad_amount'); }
+  if (!payment) { await record({ error: 'payment not found' }).catch(() => { }); return provider.reply('not_found'); }
+  if (Number(payment.amount) !== Number(parsed.amount)) { await record({ payment_transaction_id: payment.id, error: `amount mismatch expected ${payment.amount} got ${parsed.amount}` }).catch(() => { }); return provider.reply('bad_amount'); }
   try { await record({ payment_transaction_id: payment.id }); } catch (e) {
     if (e.name === 'SequelizeUniqueConstraintError') return provider.reply('duplicate'); // same callback delivered twice
     throw e;
@@ -130,8 +132,10 @@ async function verifyReturn(providerName, req) {
 }
 
 // ---------- user queries ----------
-const listMine = async (userId, { limit, offset }, { status, purpose }) => PaymentTransaction.findAndCountAll({ where: { user_id: userId, ...(status && { status }), ...(purpose && { purpose }) },
-  attributes: { exclude: ['ip', 'idempotency_key'] }, order: [['id', 'DESC']], limit, offset });
+const listMine = async (userId, { limit, offset }, { status, purpose }) => PaymentTransaction.findAndCountAll({
+  where: { user_id: userId, ...(status && { status }), ...(purpose && { purpose }) },
+  attributes: { exclude: ['ip', 'idempotency_key'] }, order: [['id', 'DESC']], limit, offset
+});
 async function getMine(userId, code) {
   const p = await PaymentTransaction.findOne({ where: { code, user_id: userId }, attributes: { exclude: ['ip', 'idempotency_key'] }, include: [{ model: Refund, as: 'refunds' }] });
   if (!p) throw ApiError.notFound('Không tìm thấy giao dịch');
@@ -185,7 +189,7 @@ async function* exportRows(filters) {
   const COLS = ['code', 'user_id', 'purpose', 'provider', 'provider_txn_id', 'amount', 'discount_amount', 'currency', 'status', 'refunded_amount', 'paid_at', 'created_at'];
   yield `${COLS.join(',')}\n`;
   let lastId = 0;
-  for (;;) {
+  for (; ;) {
     const rows = await PaymentTransaction.findAll({ where: { ...adminWhere(filters), id: { [Op.gt]: lastId } }, order: [['id', 'ASC']], limit: 2000, raw: true });
     if (!rows.length) break;
     lastId = rows[rows.length - 1].id;
@@ -246,5 +250,7 @@ async function reconcile({ from, to }) {
   return { range, totals, missing_topup_credit: missingTopup, missing_membership_activation: missingMembership, stuck_pending: stuckPending };
 }
 void UserMembership;
-module.exports = { createTopup, createMembershipPayment, handleCallback, verifyReturn, listMine, getMine, cancelMine, myInvoices, expirePending, adminList, adminDetail, exportRows,
-  refund, completeRefund, listRefunds, reconcile, applyPurpose, providers };
+module.exports = {
+  createTopup, createMembershipPayment, handleCallback, verifyReturn, listMine, getMine, cancelMine, myInvoices, expirePending, adminList, adminDetail, exportRows,
+  refund, completeRefund, listRefunds, reconcile, applyPurpose, providers
+};

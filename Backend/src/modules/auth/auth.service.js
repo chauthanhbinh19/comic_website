@@ -63,7 +63,7 @@ async function register({ email, password, display_name, username }, ctx) {
     await Wallet.create({ user_id: u.id }, { transaction: t });
     return u;
   });
-  sendVerification(user).catch(() => {});
+  sendVerification(user).catch(() => { });
   await audit.log({ ...ctx, actorId: user.id }, 'auth.register', 'user', user.id, null, { email }, { actorType: 'user' });
   return safeUser(user);
 }
@@ -117,8 +117,10 @@ async function googleLogin({ id_token, device_name }, ctx) {
   if (user && user.deleted_at) throw ApiError.forbidden('Tài khoản đã bị xóa', 'ACCOUNT_DELETED');
   if (!user) {
     user = await sequelize.transaction(async t => {
-      const u = await User.create({ email: g.email.toLowerCase(), google_id: g.sub, display_name: g.name || g.email.split('@')[0], avatar_url: g.picture || null,
-        role_id: await readerRoleId(t), status: 'active', email_verified_at: new Date() }, { transaction: t });
+      const u = await User.create({
+        email: g.email.toLowerCase(), google_id: g.sub, display_name: g.name || g.email.split('@')[0], avatar_url: g.picture || null,
+        role_id: await readerRoleId(t), status: 'active', email_verified_at: new Date()
+      }, { transaction: t });
       await Wallet.create({ user_id: u.id }, { transaction: t });
       return u;
     });
@@ -176,7 +178,7 @@ async function verifyEmail(token) {
 }
 async function resendVerification(email) {
   const user = await User.findOne({ where: { email } });
-  if (user && !user.email_verified_at) await sendVerification(user).catch(() => {});
+  if (user && !user.email_verified_at) await sendVerification(user).catch(() => { });
 }
 async function forgotPassword(email) { // always succeeds from the caller's view (no account enumeration)
   const user = await User.findOne({ where: { email } });
@@ -204,8 +206,10 @@ async function changePassword(user, { current_password, new_password }, ctx) {
 
 // ---- sessions ----
 async function listSessions(userId, currentFamily) {
-  const rows = await RefreshToken.findAll({ where: { user_id: userId, revoked_at: null, expires_at: { [Op.gt]: new Date() } }, order: [['last_used_at', 'DESC']],
-    attributes: ['id', 'family_id', 'device_name', 'user_agent', 'ip', 'last_used_at', 'created_at', 'expires_at'] });
+  const rows = await RefreshToken.findAll({
+    where: { user_id: userId, revoked_at: null, expires_at: { [Op.gt]: new Date() } }, order: [['last_used_at', 'DESC']],
+    attributes: ['id', 'family_id', 'device_name', 'user_agent', 'ip', 'last_used_at', 'created_at', 'expires_at']
+  });
   const seen = new Set();
   return rows.filter(r => (seen.has(r.family_id) ? false : seen.add(r.family_id))).map(r => ({ ...r.toJSON(), current: r.family_id === currentFamily }));
 }

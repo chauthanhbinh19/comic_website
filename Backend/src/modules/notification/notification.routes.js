@@ -28,9 +28,11 @@ me.get('/stream', (req, res) => {
 me.post('/:id/read', validate({ params: idParam }), async (req, res) => { await svc.markRead(req.user.id, req.valid.params.id); noContent(res); });
 me.delete('/:id', validate({ params: idParam }), async (req, res) => { await svc.remove(req.user.id, req.valid.params.id); noContent(res); });
 
-const camp = { title: { type: 'string', required: true, maxLength: 255 }, body: { type: 'string', maxLength: 5000 }, type: { type: 'enum', values: svc.TYPES }, link_url: { type: 'string', maxLength: 500 },
+const camp = {
+  title: { type: 'string', required: true, maxLength: 255 }, body: { type: 'string', maxLength: 5000 }, type: { type: 'enum', values: svc.TYPES }, link_url: { type: 'string', maxLength: 500 },
   audience: { type: 'enum', values: ['all', 'members', 'free', 'users'] }, channels: { type: 'string', maxLength: 64, pattern: /^(in_app|email|push)(,(in_app|email|push))*$/ }, scheduled_at: { type: 'date' },
-  send_now: { type: 'boolean' }, user_ids: { type: 'array', max: 5000, items: { type: 'integer', min: 1 } } };
+  send_now: { type: 'boolean' }, user_ids: { type: 'array', max: 5000, items: { type: 'integer', min: 1 } }
+};
 admin.get('/campaigns', requirePermission('notification.view'), validate({ query: { status: { type: 'enum', values: ['draft', 'scheduled', 'sending', 'sent', 'failed', 'cancelled'] }, page: { type: 'integer' }, limit: { type: 'integer' } } }),
   async (req, res) => { const p = parsePagination(req.valid.query); paged(res, await svc.listCampaigns(p, req.valid.query), p.page, p.limit); });
 admin.post('/campaigns', requirePermission('notification.manage'), validate({ body: camp }), async (req, res) => {

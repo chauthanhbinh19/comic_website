@@ -53,8 +53,12 @@ async function listReports(query) {
   const p = parsePagination(query);
   const where = {};
   for (const k of ['status', 'target_type', 'reason']) if (query[k]) where[k] = query[k];
-  return { ...(await Report.findAndCountAll({ where, include: [{ model: User, as: 'reporter', attributes: ['id', 'display_name', 'email'] }, { model: User, as: 'handler', attributes: ['id', 'display_name'] }],
-    order: [['status', 'ASC'], ['id', 'DESC']], limit: p.limit, offset: p.offset })), ...p };
+  return {
+    ...(await Report.findAndCountAll({
+      where, include: [{ model: User, as: 'reporter', attributes: ['id', 'display_name', 'email'] }, { model: User, as: 'handler', attributes: ['id', 'display_name'] }],
+      order: [['status', 'ASC'], ['id', 'DESC']], limit: p.limit, offset: p.offset
+    })), ...p
+  };
 }
 const TARGETS = { book: Book, chapter: Chapter, comment: Comment, user: User, copyright: Book };
 async function reportDetail(id) {

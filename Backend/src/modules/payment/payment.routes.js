@@ -30,8 +30,10 @@ me.get('/:code', validate({ params: { code: { type: 'string', required: true, ma
 me.post('/:code/cancel', validate({ params: { code: { type: 'string', required: true, maxLength: 64 } } }), async (req, res) => { await svc.cancelMine(req.user.id, req.valid.params.code); noContent(res); });
 
 // ---- admin ----
-const filters = { status: { type: 'enum', values: ['pending', 'processing', 'succeeded', 'failed', 'cancelled', 'expired', 'refunded', 'partially_refunded'] }, purpose: { type: 'enum', values: ['topup', 'membership', 'chapter', 'other'] },
-  provider: { type: 'enum', values: PROVIDERS }, user_id: { type: 'integer' }, code: { type: 'string', maxLength: 64 }, from: { type: 'date' }, to: { type: 'date' }, min_amount: { type: 'integer' }, max_amount: { type: 'integer' } };
+const filters = {
+  status: { type: 'enum', values: ['pending', 'processing', 'succeeded', 'failed', 'cancelled', 'expired', 'refunded', 'partially_refunded'] }, purpose: { type: 'enum', values: ['topup', 'membership', 'chapter', 'other'] },
+  provider: { type: 'enum', values: PROVIDERS }, user_id: { type: 'integer' }, code: { type: 'string', maxLength: 64 }, from: { type: 'date' }, to: { type: 'date' }, min_amount: { type: 'integer' }, max_amount: { type: 'integer' }
+};
 admin.get('/', requirePermission('payment.view'), validate({ query: { ...filters, ...pg } }), async (req, res) => { const p = parsePagination(req.valid.query); paged(res, await svc.adminList(p, req.valid.query), p.page, p.limit); });
 admin.get('/export.csv', requirePermission('payment.export'), validate({ query: filters }), async (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', `attachment; filename="payments-${Date.now()}.csv"`);

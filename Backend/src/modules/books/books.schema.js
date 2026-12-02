@@ -16,9 +16,13 @@ const body = {
 };
 module.exports = {
   id: { params: idParam },
-  list: { query: { q: { type: 'string', maxLength: 100 }, content_type: { type: 'enum', values: CT }, status: body.status, publish_status: { type: 'enum', values: ['draft', 'scheduled', 'published', 'unpublished'] },
-    access_type: body.access_type, language: body.language, age_rating: body.age_rating, is_featured: { type: 'boolean' }, is_recommended: { type: 'boolean' }, is_exclusive: { type: 'boolean' }, is_hidden: { type: 'boolean' },
-    deleted: { type: 'boolean' }, sort: { type: 'string', maxLength: 100 }, page: { type: 'integer' }, limit: { type: 'integer' } } },
+  list: {
+    query: {
+      q: { type: 'string', maxLength: 100 }, content_type: { type: 'enum', values: CT }, status: body.status, publish_status: { type: 'enum', values: ['draft', 'scheduled', 'published', 'unpublished'] },
+      access_type: body.access_type, language: body.language, age_rating: body.age_rating, is_featured: { type: 'boolean' }, is_recommended: { type: 'boolean' }, is_exclusive: { type: 'boolean' }, is_hidden: { type: 'boolean' },
+      deleted: { type: 'boolean' }, sort: { type: 'string', maxLength: 100 }, page: { type: 'integer' }, limit: { type: 'integer' }
+    }
+  },
   create: { body },
   update: { params: idParam, body },
   flags: { params: idParam, body: { is_hidden: { type: 'boolean' }, is_featured: { type: 'boolean' }, is_recommended: { type: 'boolean' }, is_exclusive: { type: 'boolean' } } },

@@ -12,11 +12,17 @@ const ApiError = require('../../utils/ApiError');
 const cache = require('../../utils/cache');
 const env = require('../../config/env');
 
-const pages = crudService(CmsPage, { entity: 'cms_page', searchFields: ['title', 'slug'], filterFields: ['type', 'is_published'], slugFrom: 'title', sortFields: ['id', 'title', 'sort_order'], defaultSort: [['sort_order', 'ASC'], ['id', 'ASC']],
-  beforeSave: async (p, row, ctx) => { if (p.content !== undefined) p.content = sanitizeHtml(p.content); p.updated_by = ctx.actorId; cache.clear('page:'); } });
-admin.use('/pages', crudRouter(pages, { perm: managed('cms'), createSchema: { slug: { type: 'string', maxLength: 191 }, title: { type: 'string', required: true, maxLength: 255 }, content: { type: 'string', maxLength: 500000, trim: false },
-  type: { type: 'enum', values: ['page', 'policy', 'faq', 'about'] }, seo_title: { type: 'string', maxLength: 255, nullable: true }, seo_description: { type: 'string', maxLength: 500, nullable: true }, is_published: { type: 'boolean' }, sort_order: { type: 'integer' } },
-  listQuery: { type: { type: 'enum', values: ['page', 'policy', 'faq', 'about'] }, is_published: { type: 'boolean' } } }));
+const pages = crudService(CmsPage, {
+  entity: 'cms_page', searchFields: ['title', 'slug'], filterFields: ['type', 'is_published'], slugFrom: 'title', sortFields: ['id', 'title', 'sort_order'], defaultSort: [['sort_order', 'ASC'], ['id', 'ASC']],
+  beforeSave: async (p, row, ctx) => { if (p.content !== undefined) p.content = sanitizeHtml(p.content); p.updated_by = ctx.actorId; cache.clear('page:'); }
+});
+admin.use('/pages', crudRouter(pages, {
+  perm: managed('cms'), createSchema: {
+    slug: { type: 'string', maxLength: 191 }, title: { type: 'string', required: true, maxLength: 255 }, content: { type: 'string', maxLength: 500000, trim: false },
+    type: { type: 'enum', values: ['page', 'policy', 'faq', 'about'] }, seo_title: { type: 'string', maxLength: 255, nullable: true }, seo_description: { type: 'string', maxLength: 500, nullable: true }, is_published: { type: 'boolean' }, sort_order: { type: 'integer' }
+  },
+  listQuery: { type: { type: 'enum', values: ['page', 'policy', 'faq', 'about'] }, is_published: { type: 'boolean' } }
+}));
 admin.get('/settings', requirePermission('settings.view'), async (req, res) => ok(res, await settings.adminView()));
 // settings values can be any JSON type, so the body is checked structurally here and per-key in the service
 admin.put('/settings', requirePermission('settings.manage'), async (req, res) => {

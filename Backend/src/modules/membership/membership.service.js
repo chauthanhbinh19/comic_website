@@ -23,8 +23,10 @@ async function entitlements(userId) {
   const m = await getActive(userId);
   if (!m) return NONE;
   const p = m.plan;
-  return { active: true, tier_level: p.tier_level, can_read_exclusive: p.can_read_exclusive, can_read_paid: p.can_read_paid, free_unlocks_remaining: m.free_unlocks_remaining,
-    unlock_discount_percent: p.unlock_discount_percent, device_limit: p.device_limit, membership: m };
+  return {
+    active: true, tier_level: p.tier_level, can_read_exclusive: p.can_read_exclusive, can_read_paid: p.can_read_paid, free_unlocks_remaining: m.free_unlocks_remaining,
+    unlock_discount_percent: p.unlock_discount_percent, device_limit: p.device_limit, membership: m
+  };
 }
 
 const history = (t, row) => SubscriptionHistory.create(row, { transaction: t });
@@ -43,8 +45,10 @@ async function activate({ userId, plan, source = 'purchase', amount = 0, payment
     membership = current;
   } else {
     if (current) await current.update({ status: 'cancelled', cancelled_at: new Date() }, { transaction: t });
-    membership = await UserMembership.create({ user_id: userId, plan_id: plan.id, status: 'active', source, started_at: tr.starts_at, expires_at: tr.expires_at,
-      free_unlocks_remaining: plan.free_unlocks_per_cycle, payment_transaction_id: paymentId }, { transaction: t });
+    membership = await UserMembership.create({
+      user_id: userId, plan_id: plan.id, status: 'active', source, started_at: tr.starts_at, expires_at: tr.expires_at,
+      free_unlocks_remaining: plan.free_unlocks_per_cycle, payment_transaction_id: paymentId
+    }, { transaction: t });
   }
   const action = source === 'gift' ? 'gift' : tr.action === 'subscribe' ? 'subscribe' : tr.action;
   await history(t, { user_id: userId, user_membership_id: membership.id, plan_id: plan.id, from_plan_id: current && current.plan_id !== plan.id ? current.plan_id : null, action, amount, note, created_by: createdBy });
@@ -200,8 +204,10 @@ async function adminListMembers({ page, limit, offset }, { status, plan_id, expi
   if (plan_id) where.plan_id = plan_id;
   if (expiring_in_days) { where.status = 'active'; where.expires_at = { [Op.between]: [new Date(), addDays(new Date(), expiring_in_days)] }; }
   const userWhere = q ? { [Op.or]: [{ email: { [Op.like]: `%${q}%` } }, { display_name: { [Op.like]: `%${q}%` } }] } : undefined;
-  return UserMembership.findAndCountAll({ where, include: [{ model: MembershipPlan, as: 'plan', paranoid: false, attributes: ['id', 'name', 'tier_level'] },
-    { model: User, as: 'user', attributes: ['id', 'email', 'display_name'], where: userWhere, required: Boolean(userWhere) }], order: [['expires_at', 'ASC']], limit, offset });
+  return UserMembership.findAndCountAll({
+    where, include: [{ model: MembershipPlan, as: 'plan', paranoid: false, attributes: ['id', 'name', 'tier_level'] },
+    { model: User, as: 'user', attributes: ['id', 'email', 'display_name'], where: userWhere, required: Boolean(userWhere) }], order: [['expires_at', 'ASC']], limit, offset
+  });
 }
 async function adminGift(userId, { plan_id, days, note }, ctx) {
   const plan = await MembershipPlan.findByPk(plan_id);
@@ -231,5 +237,7 @@ async function adminCancel(userId, ctx) {
     return m;
   });
 }
-module.exports = { getActive, entitlements, listPlans, quote, subscribeWithWallet, startTrial, current, myHistory, setAutoRenew, pause, resume, activate,
-  activateFromPayment, cancelForRefund, expireDue, remindExpiring, adminListPlans, adminSavePlan, adminDeletePlan, adminListMembers, adminGift, adminExtend, adminCancel };
+module.exports = {
+  getActive, entitlements, listPlans, quote, subscribeWithWallet, startTrial, current, myHistory, setAutoRenew, pause, resume, activate,
+  activateFromPayment, cancelForRefund, expireDue, remindExpiring, adminListPlans, adminSavePlan, adminDeletePlan, adminListMembers, adminGift, adminExtend, adminCancel
+};

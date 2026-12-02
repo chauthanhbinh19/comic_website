@@ -152,7 +152,7 @@ async function publish(id, ctx, { silent = false } = {}) {
     await recomputeBook(ch.book_id, t);
   });
   await audit.log(ctx, 'chapter.publish', 'chapter', id, null, null);
-  if (!wasPublished && !silent && book.publish_status === 'published') notif.notifyFollowers(book, ch).catch(() => {});
+  if (!wasPublished && !silent && book.publish_status === 'published') notif.notifyFollowers(book, ch).catch(() => { });
   return get(id);
 }
 async function unpublish(id, ctx) {
@@ -254,5 +254,7 @@ async function lockChapter(id, hidden, ctx) {
   return ch;
 }
 void Report;
-module.exports = { create, bulkCreate, list, get, update, remove, restore, publish, unpublish, schedule, publishDue, reorder, addImages, reorderImages, removeImage, versions, getVersion,
-  restoreVersion, preview, checkBeforePublish, reportedChapters, lockChapter, recomputeBook };
+module.exports = {
+  create, bulkCreate, list, get, update, remove, restore, publish, unpublish, schedule, publishDue, reorder, addImages, reorderImages, removeImage, versions, getVersion,
+  restoreVersion, preview, checkBeforePublish, reportedChapters, lockChapter, recomputeBook
+};

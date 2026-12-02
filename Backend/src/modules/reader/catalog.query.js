@@ -26,11 +26,13 @@ const visibleWhere = user => ({ publish_status: 'published', is_hidden: false, .
 
 function textMatch(q) {
   const like = esc(`%${String(q).replace(/[\\%_]/g, m => `\\${m}`)}%`);
-  return { [Op.or]: [
-    { title: { [Op.like]: `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%` } }, { original_title: { [Op.like]: `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%` } },
-    { id: { [Op.in]: literal(`(SELECT book_id FROM book_alt_titles WHERE title LIKE ${like})`) } },
-    { id: { [Op.in]: literal(`(SELECT ba.book_id FROM book_authors ba JOIN authors a ON a.id = ba.author_id AND a.deleted_at IS NULL WHERE a.name LIKE ${like})`) } },
-  ] };
+  return {
+    [Op.or]: [
+      { title: { [Op.like]: `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%` } }, { original_title: { [Op.like]: `%${q.replace(/[\\%_]/g, m => `\\${m}`)}%` } },
+      { id: { [Op.in]: literal(`(SELECT book_id FROM book_alt_titles WHERE title LIKE ${like})`) } },
+      { id: { [Op.in]: literal(`(SELECT ba.book_id FROM book_authors ba JOIN authors a ON a.id = ba.author_id AND a.deleted_at IS NULL WHERE a.name LIKE ${like})`) } },
+    ]
+  };
 }
 const inCategories = list => ({ id: { [Op.in]: literal(`(SELECT book_id FROM book_categories WHERE category_id IN (${ids(list)}))`) } });
 const inTags = list => ({ id: { [Op.in]: literal(`(SELECT book_id FROM book_tags WHERE tag_id IN (${ids(list)}))`) } });

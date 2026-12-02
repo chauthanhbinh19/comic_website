@@ -37,7 +37,11 @@ module.exports = {
       payload: JSON.stringify(q), failureReason: q.vnp_ResponseCode !== '00' ? `vnpay:${q.vnp_ResponseCode}` : null,
     };
   },
-  reply: kind => ({ status: 200, body: ({ ok: { RspCode: '00', Message: 'Confirm Success' }, duplicate: { RspCode: '02', Message: 'Order already confirmed' }, already: { RspCode: '02', Message: 'Order already confirmed' },
-    not_found: { RspCode: '01', Message: 'Order not found' }, bad_amount: { RspCode: '04', Message: 'Invalid amount' }, invalid: { RspCode: '97', Message: 'Invalid signature' }, error: { RspCode: '99', Message: 'Unknown error' } })[kind] }),
+  reply: kind => ({
+    status: 200, body: ({
+      ok: { RspCode: '00', Message: 'Confirm Success' }, duplicate: { RspCode: '02', Message: 'Order already confirmed' }, already: { RspCode: '02', Message: 'Order already confirmed' },
+      not_found: { RspCode: '01', Message: 'Order not found' }, bad_amount: { RspCode: '04', Message: 'Invalid amount' }, invalid: { RspCode: '97', Message: 'Invalid signature' }, error: { RspCode: '99', Message: 'Unknown error' }
+    })[kind]
+  }),
   sign, signData,
 };

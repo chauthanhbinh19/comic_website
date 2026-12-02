@@ -8,8 +8,12 @@ const chapter = {
 module.exports = {
   id: { params: idParam },
   bookId: { params: { bookId: idParam.id } },
-  list: { params: { bookId: idParam.id }, query: { q: { type: 'string', maxLength: 100 }, status: { type: 'enum', values: ['draft', 'scheduled', 'published', 'hidden'] },
-    access_type: { type: 'enum', values: ['free', 'paid', 'membership'] }, reported: { type: 'boolean' }, deleted: { type: 'boolean' }, page: { type: 'integer' }, limit: { type: 'integer' } } },
+  list: {
+    params: { bookId: idParam.id }, query: {
+      q: { type: 'string', maxLength: 100 }, status: { type: 'enum', values: ['draft', 'scheduled', 'published', 'hidden'] },
+      access_type: { type: 'enum', values: ['free', 'paid', 'membership'] }, reported: { type: 'boolean' }, deleted: { type: 'boolean' }, page: { type: 'integer' }, limit: { type: 'integer' }
+    }
+  },
   create: { params: { bookId: idParam.id }, body: chapter },
   bulk: { params: { bookId: idParam.id }, body: { chapters: { type: 'array', required: true, min: 1, max: 200, items: { type: 'object', props: chapter } } } },
   update: { params: idParam, body: { ...chapter, number: { ...chapter.number, required: false }, note: { type: 'string', maxLength: 255 } } },

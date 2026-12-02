@@ -14,10 +14,12 @@ const { hasPermission } = require('../../middlewares/auth');
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|headless|python-requests|curl\//i;
 
 async function publicBook(slug, user, { forStaff = false } = {}) {
-  const book = await Book.findOne({ where: { slug, ...(forStaff ? {} : { publish_status: 'published', is_hidden: false }) },
+  const book = await Book.findOne({
+    where: { slug, ...(forStaff ? {} : { publish_status: 'published', is_hidden: false }) },
     include: [{ model: Author, as: 'authors', attributes: ['id', 'name', 'slug', 'avatar_url', 'is_verified'], through: { attributes: ['role'] } },
-      { model: Category, as: 'categories', attributes: ['id', 'name', 'slug'], through: { attributes: [] } }, { model: Tag, as: 'tags', attributes: ['id', 'name', 'slug'], through: { attributes: [] } },
-      { model: BookAltTitle, as: 'alt_titles', attributes: ['title'] }] });
+    { model: Category, as: 'categories', attributes: ['id', 'name', 'slug'], through: { attributes: [] } }, { model: Tag, as: 'tags', attributes: ['id', 'name', 'slug'], through: { attributes: [] } },
+    { model: BookAltTitle, as: 'alt_titles', attributes: ['title'] }]
+  });
   if (!book) throw ApiError.notFound('Không tìm thấy truyện');
   if (!forStaff && !Q.canSee(book.age_rating, user)) throw new ApiError(403, 'AGE_RESTRICTED', `Truyện giới hạn độ tuổi ${book.age_rating}+`);
   return book;
@@ -47,8 +49,10 @@ async function chapterList(slug, user, query) {
   const book = await publicBook(slug, user);
   const p = parsePagination(query, { defaultLimit: 100, maxLimit: 500 });
   const dir = query.order === 'desc' ? 'DESC' : 'ASC';
-  const res = await Chapter.findAndCountAll({ where: { book_id: book.id, status: 'published' }, attributes: ['id', 'number', 'title', 'access_type', 'required_tier', 'price', 'published_at', 'page_count', 'word_count'],
-    order: [['sort_order', dir], ['number', dir]], limit: p.limit, offset: p.offset });
+  const res = await Chapter.findAndCountAll({
+    where: { book_id: book.id, status: 'published' }, attributes: ['id', 'number', 'title', 'access_type', 'required_tier', 'price', 'published_at', 'page_count', 'word_count'],
+    order: [['sort_order', dir], ['number', dir]], limit: p.limit, offset: p.offset
+  });
   const ent = await membership.entitlements(user && user.id);
   let purchased = new Set(); let read = new Set();
   if (user && res.rows.length) {
@@ -97,13 +101,13 @@ async function readChapter(slug, number, user, ent, ctx, { isStaff = false } = {
   if (!access.allowed) throw new ApiError(403, 'CHAPTER_LOCKED', 'Bạn chưa có quyền đọc chương này', { access, chapter: meta, book: bookMeta, ...nav, login_required: !user });
 
   const [content, images] = await Promise.all([ChapterContent.findOne({ where: { chapter_id: chapter.id } }),
-    ChapterImage.findAll({ where: { chapter_id: chapter.id }, order: [['page_number', 'ASC']], attributes: ['id', 'page_number', 'image_url', 'width', 'height'] })]);
+  ChapterImage.findAll({ where: { chapter_id: chapter.id }, order: [['page_number', 'ASC']], attributes: ['id', 'page_number', 'image_url', 'width', 'height'] })]);
   let progress = null;
   if (user && !isStaff) {
     await trackRead(user, book, chapter, ctx);
     progress = await ReadingProgress.findOne({ where: { user_id: user.id, chapter_id: chapter.id } });
   }
-  if (!isStaff) recordView(chapter, user, ctx).catch(() => {});
+  if (!isStaff) recordView(chapter, user, ctx).catch(() => { });
   return { book: bookMeta, chapter: meta, access, content: content ? { body: content.body, format: content.format } : null, images, estimated_read_minutes: Math.max(1, Math.ceil((chapter.word_count || 0) / 220)), progress, ...nav };
 }
 
@@ -142,8 +146,10 @@ async function library(userId, query) {
   if (query.favorite !== undefined) where.is_favorite = query.favorite;
   const bookWhere = query.q ? { title: { [Op.like]: `%${query.q.replace(/[\\%_]/g, m => `\\${m}`)}%` } } : undefined;
   const order = query.sort === 'title' ? [[{ model: Book, as: 'book' }, 'title', 'ASC']] : query.sort === 'manual' ? [['sort_order', 'ASC']] : [['last_read_at', 'DESC'], ['id', 'DESC']];
-  const res = await LibraryItem.findAndCountAll({ where, limit: p.limit, offset: p.offset, order,
-    include: [{ model: Book, as: 'book', attributes: Q.CARD_ATTRS, where: bookWhere, required: Boolean(bookWhere) }, { model: Chapter, as: 'last_chapter', attributes: ['id', 'number', 'title'] }] });
+  const res = await LibraryItem.findAndCountAll({
+    where, limit: p.limit, offset: p.offset, order,
+    include: [{ model: Book, as: 'book', attributes: Q.CARD_ATTRS, where: bookWhere, required: Boolean(bookWhere) }, { model: Chapter, as: 'last_chapter', attributes: ['id', 'number', 'title'] }]
+  });
   return { ...res, ...p };
 }
 async function upsertLibrary(userId, bookId, patch) {
@@ -171,15 +177,19 @@ async function removeFromLibrary(userId, bookId) {
 }
 const history = async (userId, query) => {
   const p = parsePagination(query, { defaultLimit: 30, maxLimit: 100 });
-  const res = await ReadingHistory.findAndCountAll({ where: { user_id: userId }, order: [['id', 'DESC']], limit: p.limit, offset: p.offset,
-    include: [{ model: Book, as: 'book', attributes: ['id', 'title', 'slug', 'cover_url'] }, { model: Chapter, as: 'chapter', attributes: ['id', 'number', 'title'] }] });
+  const res = await ReadingHistory.findAndCountAll({
+    where: { user_id: userId }, order: [['id', 'DESC']], limit: p.limit, offset: p.offset,
+    include: [{ model: Book, as: 'book', attributes: ['id', 'title', 'slug', 'cover_url'] }, { model: Chapter, as: 'chapter', attributes: ['id', 'number', 'title'] }]
+  });
   return { ...res, ...p };
 };
 const clearHistory = (userId, bookId) => ReadingHistory.destroy({ where: { user_id: userId, ...(bookId ? { book_id: bookId } : {}) } });
 
 // ---------- bookmarks ----------
-const bookmarks = (userId, bookId) => Bookmark.findAll({ where: { user_id: userId, ...(bookId ? { book_id: bookId } : {}) }, order: [['id', 'DESC']], limit: 500,
-  include: [{ model: Book, as: 'book', attributes: ['id', 'title', 'slug'] }, { model: Chapter, as: 'chapter', attributes: ['id', 'number', 'title'] }] });
+const bookmarks = (userId, bookId) => Bookmark.findAll({
+  where: { user_id: userId, ...(bookId ? { book_id: bookId } : {}) }, order: [['id', 'DESC']], limit: 500,
+  include: [{ model: Book, as: 'book', attributes: ['id', 'title', 'slug'] }, { model: Chapter, as: 'chapter', attributes: ['id', 'number', 'title'] }]
+});
 async function addBookmark(userId, d) {
   const ch = await Chapter.findOne({ where: { id: d.chapter_id, status: 'published' }, attributes: ['id', 'book_id'] });
   if (!ch) throw ApiError.notFound('Chương không tồn tại');
@@ -211,8 +221,10 @@ void hasPermission;
 // ---------- "my activity" (profile page) ----------
 async function purchases(userId, query) {
   const p = parsePagination(query, { defaultLimit: 30, maxLimit: 100 });
-  const res = await ChapterPurchase.findAndCountAll({ where: { user_id: userId, status: 'active' }, order: [['id', 'DESC']], limit: p.limit, offset: p.offset,
-    include: [{ model: Book, as: 'book', attributes: ['id', 'title', 'slug', 'cover_url'] }, { model: Chapter, as: 'chapter', attributes: ['id', 'number', 'title'] }] });
+  const res = await ChapterPurchase.findAndCountAll({
+    where: { user_id: userId, status: 'active' }, order: [['id', 'DESC']], limit: p.limit, offset: p.offset,
+    include: [{ model: Book, as: 'book', attributes: ['id', 'title', 'slug', 'cover_url'] }, { model: Chapter, as: 'chapter', attributes: ['id', 'number', 'title'] }]
+  });
   return { ...res, ...p };
 }
 async function myStats(userId) {
@@ -230,8 +242,12 @@ async function myStats(userId) {
     const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
     if (days.has(d)) streak += 1; else if (i > 0) break;
   }
-  return { reads: Number(tot.reads), books: Number(tot.books), seconds: Number(tot.seconds), chapters_completed: Number(done.n), favorites: Number(fav.favorites || 0),
-    following: Number(fav.following || 0), library: Number(fav.library || 0), streak_days: streak, per_day: perDay };
+  return {
+    reads: Number(tot.reads), books: Number(tot.books), seconds: Number(tot.seconds), chapters_completed: Number(done.n), favorites: Number(fav.favorites || 0),
+    following: Number(fav.following || 0), library: Number(fav.library || 0), streak_days: streak, per_day: perDay
+  };
 }
-module.exports = { purchases, myStats, publicBook, bookDetail, chapterList, readChapter, saveProgress, progressForBook, library, upsertLibrary, removeFromLibrary, history, clearHistory,
-  bookmarks, addBookmark, updateBookmark, removeBookmark, getSettings, saveSettings, recordView };
+module.exports = {
+  purchases, myStats, publicBook, bookDetail, chapterList, readChapter, saveProgress, progressForBook, library, upsertLibrary, removeFromLibrary, history, clearHistory,
+  bookmarks, addBookmark, updateBookmark, removeBookmark, getSettings, saveSettings, recordView
+};

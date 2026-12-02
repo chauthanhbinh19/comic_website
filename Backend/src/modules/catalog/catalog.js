@@ -10,9 +10,11 @@ const authorSvc = crudService(Author, {
   beforeDelete: async row => { if (await BookAuthor.count({ where: { author_id: row.id } })) throw ApiError.conflict('Tác giả còn tác phẩm, không thể xóa', 'AUTHOR_IN_USE'); },
 });
 const AUTHOR_TYPES = ['author', 'translator', 'artist', 'publisher', 'group'];
-const authorSchema = { name: { type: 'string', required: true, maxLength: 191 }, slug: { type: 'string', maxLength: 191 }, type: { type: 'enum', values: AUTHOR_TYPES },
+const authorSchema = {
+  name: { type: 'string', required: true, maxLength: 191 }, slug: { type: 'string', maxLength: 191 }, type: { type: 'enum', values: AUTHOR_TYPES },
   avatar_url: { type: 'string', maxLength: 500, nullable: true }, bio: { type: 'string', maxLength: 20000, nullable: true }, website: { type: 'string', maxLength: 255, nullable: true },
-  is_verified: { type: 'boolean' }, status: { type: 'enum', values: ['active', 'inactive'] }, user_id: { type: 'integer', min: 1, nullable: true }, copyright_info: { type: 'string', maxLength: 20000, nullable: true } };
+  is_verified: { type: 'boolean' }, status: { type: 'enum', values: ['active', 'inactive'] }, user_id: { type: 'integer', min: 1, nullable: true }, copyright_info: { type: 'string', maxLength: 20000, nullable: true }
+};
 
 const categorySvc = crudService(Category, {
   entity: 'category', searchFields: ['name'], filterFields: ['parent_id', 'is_active'], slugFrom: 'name', sortFields: ['id', 'name', 'sort_order'], defaultSort: [['sort_order', 'ASC'], ['id', 'ASC']],
@@ -29,8 +31,10 @@ const categorySvc = crudService(Category, {
     if (await BookCategory.count({ where: { category_id: row.id } })) throw ApiError.conflict('Còn truyện thuộc thể loại này', 'CATEGORY_IN_USE');
   },
 });
-const categorySchema = { name: { type: 'string', required: true, maxLength: 128 }, slug: { type: 'string', maxLength: 160 }, description: { type: 'string', maxLength: 5000, nullable: true },
-  parent_id: { type: 'integer', min: 1, nullable: true }, sort_order: { type: 'integer' }, is_active: { type: 'boolean' } };
+const categorySchema = {
+  name: { type: 'string', required: true, maxLength: 128 }, slug: { type: 'string', maxLength: 160 }, description: { type: 'string', maxLength: 5000, nullable: true },
+  parent_id: { type: 'integer', min: 1, nullable: true }, sort_order: { type: 'integer' }, is_active: { type: 'boolean' }
+};
 
 const tagSvc = crudService(Tag, {
   entity: 'tag', searchFields: ['name', 'slug'], slugFrom: 'name', sortFields: ['id', 'name', 'usage_count'],

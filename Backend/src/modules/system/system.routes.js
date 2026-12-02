@@ -28,9 +28,11 @@ admin.get('/overview', requirePermission('system.view'), async (req, res) => {
     ChapterImage.findOne({ attributes: [[sequelize.fn('COALESCE', sequelize.fn('SUM', sequelize.col('size_bytes')), 0), 'bytes'], [sequelize.fn('COUNT', sequelize.col('id')), 'files']], raw: true }),
   ]);
   const pool = sequelize.connectionManager.pool;
-  ok(res, { node: process.version, platform: `${os.platform()} ${os.release()}`, uptime_seconds: Math.round(process.uptime()), memory_mb: { rss: Math.round(mem.rss / 1048576), heap_used: Math.round(mem.heapUsed / 1048576) },
+  ok(res, {
+    node: process.version, platform: `${os.platform()} ${os.release()}`, uptime_seconds: Math.round(process.uptime()), memory_mb: { rss: Math.round(mem.rss / 1048576), heap_used: Math.round(mem.heapUsed / 1048576) },
     load_avg: os.loadavg(), database: { version: dbv.v, size_mb: Number(size.mb), pool: pool ? { size: pool.size, available: pool.available, using: pool.using, waiting: pool.waiting } : null },
-    storage: { chapter_images: Number(imgs.files), chapter_image_bytes: Number(imgs.bytes) }, cache: cache.stats() });
+    storage: { chapter_images: Number(imgs.files), chapter_image_bytes: Number(imgs.bytes) }, cache: cache.stats()
+  });
 });
 admin.get('/metrics', requirePermission('system.view'), (req, res) => ok(res, metrics.snapshot()));
 admin.get('/jobs', requirePermission('system.view'), (req, res) => ok(res, scheduler.status()));

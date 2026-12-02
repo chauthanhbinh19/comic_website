@@ -18,8 +18,12 @@ router.patch('/ratings/:id', requirePermission('moderation.handle'), validate({ 
 router.get('/reports', requirePermission('moderation.view'), validate({ query: { status: { type: 'enum', values: ['open', 'reviewing', 'resolved', 'rejected'] }, target_type: { type: 'enum', values: ['book', 'chapter', 'comment', 'user', 'copyright'] }, reason: { type: 'string', maxLength: 64 }, ...pg } }),
   async (req, res) => wrap(res, await svc.listReports(req.valid.query)));
 router.get('/reports/:id', requirePermission('moderation.view'), validate({ params: idParam }), async (req, res) => ok(res, await svc.reportDetail(req.valid.params.id)));
-router.post('/reports/:id/handle', requirePermission('moderation.handle'), validate({ params: idParam, body: { status: { type: 'enum', values: ['reviewing', 'resolved', 'rejected'], required: true }, resolution: { type: 'string', maxLength: 2000 },
-  action: { type: 'enum', values: ['none', 'hide_comment', 'hide_chapter', 'hide_book', 'warn_user', 'mute_user', 'lock_user'] }, until: { type: 'date' } } }), async (req, res) => ok(res, await svc.handleReport(req.valid.params.id, req.valid.body, req.ctx)));
+router.post('/reports/:id/handle', requirePermission('moderation.handle'), validate({
+  params: idParam, body: {
+    status: { type: 'enum', values: ['reviewing', 'resolved', 'rejected'], required: true }, resolution: { type: 'string', maxLength: 2000 },
+    action: { type: 'enum', values: ['none', 'hide_comment', 'hide_chapter', 'hide_book', 'warn_user', 'mute_user', 'lock_user'] }, until: { type: 'date' }
+  }
+}), async (req, res) => ok(res, await svc.handleReport(req.valid.params.id, req.valid.body, req.ctx)));
 router.post('/users/:id/violations', requirePermission('moderation.handle'), validate({ params: idParam, body: { type: { type: 'enum', values: ['warning', 'mute'], required: true }, reason: { type: 'string', required: true, maxLength: 255 }, until: { type: 'date' } } }),
   async (req, res) => created(res, await svc.addViolation(req.valid.params.id, req.valid.body, req.ctx)));
 module.exports = router;

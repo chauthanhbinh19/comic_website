@@ -14,8 +14,10 @@ module.exports = {
   async createCheckout(payment) {
     const c = cfg();
     if (!c.partnerCode || !c.accessKey || !c.secretKey) throw ApiError.unavailable('MoMo chưa được cấu hình', 'PROVIDER_NOT_CONFIGURED');
-    const body = { accessKey: c.accessKey, amount: String(payment.amount), extraData: '', ipnUrl: c.ipnUrl, orderId: payment.code, orderInfo: `Thanh toan ${payment.code}`,
-      partnerCode: c.partnerCode, redirectUrl: c.returnUrl, requestId: `${payment.code}-${Date.now()}`, requestType: 'captureWallet' };
+    const body = {
+      accessKey: c.accessKey, amount: String(payment.amount), extraData: '', ipnUrl: c.ipnUrl, orderId: payment.code, orderInfo: `Thanh toan ${payment.code}`,
+      partnerCode: c.partnerCode, redirectUrl: c.returnUrl, requestId: `${payment.code}-${Date.now()}`, requestType: 'captureWallet'
+    };
     const signature = hmac('sha256', c.secretKey, raw(body, CREATE_KEYS));
     const res = await fetch(c.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, lang: 'vi', signature }) });
     const data = await res.json().catch(() => ({}));
